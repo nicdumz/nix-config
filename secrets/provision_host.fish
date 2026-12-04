@@ -8,6 +8,7 @@ if test (count $argv) -lt 1
 end
 
 # TODO: fix it: in particular jonsnow private key in the store is something else ..
+# Unverified: keys were staged on the tmpfs root before; they are now staged under $temp/persist/ (PQ-only).
 echo "Unfortunately this script failed to properly provision SSH keys last time."
 exit
 
@@ -22,14 +23,15 @@ function cleanup --on-event fish_exit
     rm -rf "$temp"
 end
 
-# Create the directory where sshd expects to find the host keys
-install -d -m755 "$temp/etc/ssh"
+# / is a tmpfs: anything that must survive boot is delivered under /persist.
+# Fresh installs only get post-quantum keys. sops-nix needs sops.age.keyFile at that path.
+install -d -m755 "$temp/persist/etc/ssh" "$temp/persist/var/lib/sops-nix"
 
-# Decrypt your private key from the password store and copy it to the temporary directory
-sops decrypt --extract "[\"ssh_host_keys\"][\"$host\"]" ./secrets/deploy.yaml >"$temp/etc/ssh/ssh_host_ed25519_key"
+sops decrypt --extract "[\"ssh_host_keys_mldsa44_ed25519\"][\"$host\"]" ./secrets/deploy-pq.yaml >"$temp/persist/etc/ssh/ssh_host_mldsa44_ed25519_key"
+sops decrypt --extract "[\"age_pq_keys\"][\"$host\"]" ./secrets/deploy-pq.yaml >"$temp/persist/var/lib/sops-nix/key.txt"
 
-# Set the correct permissions so sshd will accept the key
-chmod 600 "$temp/etc/ssh/ssh_host_ed25519_key"
+# Set the correct permissions so sshd and sops-nix accept the keys
+chmod 600 "$temp/persist/etc/ssh/ssh_host_mldsa44_ed25519_key" "$temp/persist/var/lib/sops-nix/key.txt"
 
 # Install NixOS to the host system with our secrets
 #  1. No need for substitutions, local network is faster.
