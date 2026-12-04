@@ -2,12 +2,16 @@
   config,
   inputs,
   lib,
+  namespace,
   pkgs,
   ...
 }:
 {
 
   imports = [ inputs.sops-nix.nixosModules.sops ];
+
+  # sops.age.keyFile will live here (provisioned by secrets/provision_host.fish).
+  ${namespace}.persistence.directories = [ "/var/lib/sops-nix" ];
 
   sops = {
     defaultSopsFile = inputs.self.outPath + "/secrets/global.yaml";
