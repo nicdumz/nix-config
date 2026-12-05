@@ -51,3 +51,4 @@ creation_rules:
           - *usba
           - *nano
           - *backup
+          - *plain-bistannix
