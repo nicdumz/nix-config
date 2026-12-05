@@ -4,7 +4,6 @@ if test (count $argv) -ne 1
     echo "Copies the host's PQ SSH host key and PQ age key from deploy-pq.yaml to a running host."
     echo "Run it BEFORE deploying the hostKeys/sops.age.keyFile change to that host, and before"
     echo "that host has generated its own ssh_host_mldsa44_ed25519_key (this always overwrites)."
-    echo "Assumes the /etc/ssh and /var/lib/sops-nix persistence entries are already deployed."
     exit
 end
 set host $argv[1]
@@ -38,7 +37,11 @@ end
 # KEX is pinned so the keys never travel over a classical-only session.
 set ssh_opts -o KexAlgorithms=mlkem768x25519-sha256
 
-# Written under /persist because / is a tmpfs.
+# Written under /persist because / is a tmpfs. The persistence entries for
+# these dirs may not have been deployed yet, so ensure they exist first.
+ssh $ssh_opts root@$host mkdir -p /persist/etc/ssh /persist/var/lib/sops-nix
+or exit 1
+
 scp -p $ssh_opts $ssh_key_file root@$host:/persist/etc/ssh/ssh_host_mldsa44_ed25519_key
 or exit 1
 scp -p $ssh_opts $age_key_file root@$host:/persist/var/lib/sops-nix/key.txt
