@@ -36,10 +36,6 @@ let
       accounts-daemon.enable = true;
       # udev.packages = [ pkgs.gnome-settings-daemon ];
       gnome.gnome-keyring.enable = true;
-
-      # TODO 26.05: remove this override. I only keep it here to avoid the switch inhibitor which
-      # comes with it. By itself it doesn't sound broken, just needs a clean switch later.
-      dbus.implementation = "dbus";
     };
 
     security.pam.services = {

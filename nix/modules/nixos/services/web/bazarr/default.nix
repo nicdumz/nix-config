@@ -19,7 +19,7 @@ in
     services.bazarr = {
       enable = true;
       group = "media";
-      listenPort = 6768;
+      settings.general.port = 6768;
     };
     # Not started against the empty mountpoint on the root tmpfs when the pool is down.
     systemd.services.bazarr.unitConfig.RequiresMountsFor = [ "/media/bigslowdata" ];
@@ -30,7 +30,7 @@ in
 
     ${namespace} = {
       motd.systemdServices = [ "bazarr" ];
-      traefik.webservices.bazarr.port = config.services.bazarr.listenPort;
+      traefik.webservices.bazarr.port = config.services.bazarr.settings.general.port;
       persistence.directories = [
         {
           directory = config.services.bazarr.dataDir;

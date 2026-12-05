@@ -24,7 +24,7 @@
   };
 
   inputs = {
-    nixpkgs.url = "github:nixos/nixpkgs?ref=nixos-26.05";
+    nixpkgs.url = "github:nixos/nixpkgs?ref=nixos-26.11";
     nixpkgs-unstable.url = "github:nixos/nixpkgs/nixos-unstable";
 
     # Has no releases so far, and not using nixpkgs.
@@ -37,22 +37,14 @@
     };
 
     home-manager = {
-      url = "github:nix-community/home-manager?ref=release-26.05";
+      url = "github:nix-community/home-manager?ref=release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
-    };
-    # Tracks master, not a release branch: the only home-manager with
-    # modules/programs/herdr.nix, which we source by path below (not
-    # copied/vendored) since it hasn't landed on a release branch yet. Drop
-    # this input and switch to home-manager's own module once it has.
-    home-manager-unstable = {
-      url = "github:nix-community/home-manager";
-      inputs.nixpkgs.follows = "nixpkgs-unstable";
     };
 
     # macOS system configuration. Input MUST be named `darwin` for snowfall-lib
     # to generate darwinConfigurations and integrate home-manager.
     darwin = {
-      url = "github:nix-darwin/nix-darwin?ref=nix-darwin-26.05";
+      url = "github:nix-darwin/nix-darwin?ref=nix-darwin-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -115,12 +107,8 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     catppuccin = {
-      # Track main (not release-26.05): the release branch's vscode theme still
-      # builds with pnpm_10, which nixpkgs now flags as insecure. main already
-      # builds with pnpm_11, so follow nixpkgs-unstable (which main itself
-      # targets, and which becomes the next stable release in a few weeks).
-      url = "github:catppuccin/nix";
-      inputs.nixpkgs.follows = "nixpkgs-unstable";
+      url = "github:catppuccin/nix?ref=release-26.11";
+      inputs.nixpkgs.follows = "nixpkgs";
     };
     claude-code = {
       url = "github:sadjow/claude-code-nix";
@@ -143,10 +131,7 @@
       url = "github:lorenzorapetti/herdr-nix";
       inputs = {
         nixpkgs.follows = "nixpkgs-unstable";
-        # Its checks activate against programs.herdr, which only exists on
-        # home-manager-unstable (see above) -- follow the same input, not
-        # our release-26.05 home-manager.
-        home-manager.follows = "home-manager-unstable";
+        home-manager.follows = "home-manager";
       };
     };
     noctalia = {

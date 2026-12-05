@@ -36,7 +36,6 @@
           "usb_storage"
           "sd_mod"
         ];
-        systemd.enable = true;
       };
 
       loader = {

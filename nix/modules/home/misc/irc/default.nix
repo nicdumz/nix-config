@@ -19,6 +19,6 @@ in
   config = lib.mkIf cfg.enable {
     # TODO: lacks configuration
     programs.irssi.enable = true;
-    programs.hexchat.enable = config.${namespace}.device.isGraphical;
+    programs.halloy.enable = config.${namespace}.device.isGraphical;
   };
 }

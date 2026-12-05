@@ -356,8 +356,8 @@ in
       # run menu
       rofi = {
         enable = true;
-        terminal = "kitty";
-        extraConfig = {
+        settings = {
+          terminal = "kitty";
           modi = "drun,filebrowser,run";
           show-icons = true;
           icon-theme = "Papirus";

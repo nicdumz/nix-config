@@ -21,6 +21,9 @@ in
       config = {
         default_config = { };
         api = { };
+        # Since HA 2026.8 the http integration is configured from the UI (Settings > System >
+        # Network). This block is imported into .storage on first start and is otherwise
+        # deprecated (stops working in 2027.2); remove it once the import has happened.
         http = {
           use_x_forwarded_for = true;
           trusted_proxies = [ "127.0.0.1" ];
@@ -35,7 +38,8 @@ in
 
     ${namespace} = {
       motd.systemdServices = [ "home-assistant" ];
-      traefik.webservices.homeassistant.port = config.services.home-assistant.config.http.server_port;
+      # HA's default port; no longer exposed by the module since http moved to the UI.
+      traefik.webservices.homeassistant.port = 8123;
       persistence.directories = [
         {
           directory = config.services.home-assistant.configDir;

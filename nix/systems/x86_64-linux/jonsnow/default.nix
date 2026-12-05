@@ -135,6 +135,9 @@ in
 
     firewall = {
       filterForward = true;
+      # NixOS 26.11 changed the default to "loose". Keep strict anti-spoofing on the router:
+      # routing is symmetric (one WAN, directly connected LAN/IoT subnets).
+      checkReversePath = "strict";
       # IoT -> trusted LAN is not listed: IoT devices only get replies to connections opened
       # from the trusted side (established/related), e.g. casting from a phone.
       extraForwardRules = ''
@@ -164,11 +167,13 @@ in
   # Cast/AirPlay/Sonos/Hue devices living on the IoT VLAN.
   services.avahi = {
     enable = true;
-    reflector = true;
-    allowInterfaces = [
-      lan
-      iot
-    ];
+    settings = {
+      reflector.enable-reflector = true;
+      server.allow-interfaces = [
+        lan
+        iot
+      ];
+    };
     # Opened per interface above instead of globally (wan0).
     openFirewall = false;
   };
