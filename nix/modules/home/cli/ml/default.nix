@@ -10,15 +10,15 @@ let
   system = pkgs.stdenv.hostPlatform.system;
   isGraphical = config.${namespace}.device.isGraphical;
   herdrPlugins = inputs.herdr-plugins.legacyPackages.${system}.herdrPlugins;
-  # TODO(26.11): reevaluate whether herdr-nix's own cache still covers
-  # this once we're on 26.11 nixpkgs; drop this override if so.
-  # herdr-reviewr-bin fails a strict (CI) sandbox rebuild: needs rustc
-  # >=1.97 (newer than this module's own stable `pkgs`), and onig_sys /
+  # herdr-reviewr-bin fails a strict (CI) sandbox rebuild: onig_sys /
   # libgit2-sys need pkg-config + oniguruma/libgit2 that upstream's
   # recipe doesn't list as inputs (nixpkgs' rust setup hook forces
   # system-library linking for both unconditionally). Also skips one
   # cargo test that's flaky under a loaded build farm, same as a
-  # sibling test upstream already skips for the same reason.
+  # sibling test upstream already skips for the same reason. Built from
+  # nixpkgs-unstable, the same set herdr-plugins follows: upstream tends to
+  # need a rustc newer than the stable release ships. Drop this override
+  # once upstream's herdr-reviewr.nix lists those inputs itself.
   unstablePkgs = inputs.nixpkgs-unstable.legacyPackages.${system};
   herdrReviewr = herdrPlugins.herdr-reviewr.override {
     rustPlatform = unstablePkgs.rustPlatform // {
@@ -39,32 +39,10 @@ let
         );
     };
   };
-  herdrModule = "${inputs.home-manager-unstable}/modules/programs/herdr.nix";
 in
 {
   imports = [
     inputs.oh-my-pi.homeManagerModules.default
-    # TODO(26.11): remove this hack on upgrading home-manager to 26.11,
-    # which ships programs.herdr and the lib.hm generators it needs: drop
-    # this wrapper and the home-manager-unstable flake input.
-    # Not on our pinned home-manager's release branch yet; sourced by path
-    # from home-manager-unstable (tracks master) instead of vendoring it.
-    # Evaluated against master's lib.hm: with settings set it calls
-    # lib.hm.generators.mkImpureConfig{Cleanup,Merger}, which the release
-    # branch's lib.hm lacks. Only this module sees master's lib.
-    # mirrorFunctionArgs so the module system still passes the args
-    # herdr.nix declares (pkgs, config, ...).
-    (lib.setDefaultModuleLocation herdrModule (
-      lib.mirrorFunctionArgs (import herdrModule) (
-        args:
-        import herdrModule (
-          args
-          // {
-            lib = import "${inputs.home-manager-unstable}/modules/lib/stdlib-extended.nix" args.lib;
-          }
-        )
-      )
-    ))
     inputs.herdr-plugins.homeModules.herdr
   ];
 

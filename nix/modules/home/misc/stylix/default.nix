@@ -52,4 +52,7 @@ in
     { autoEnable = config.catppuccin.enable; }
     graphicalCatppuccin
   ];
+  # catppuccin's cursors module sets home.pointerCursor without `enable`, which
+  # home-manager now warns about.
+  home.pointerCursor.enable = lib.mkIf config.catppuccin.cursors.enable true;
 }
