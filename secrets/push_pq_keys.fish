@@ -15,11 +15,17 @@ function _cleanup --on-event fish_exit
     rm -rf $tmpdir
 end
 
-# deploy-pq.yaml is wrapped to 4 PQ FIDO2 recipients; age tries each stanza in
-# turn until yours validates, and the hmac-secret extension requires a touch
-# per attempt regardless of match, so this may ask for several touches.
+# deploy-pq.yaml is wrapped to 4 PQ FIDO2 recipients, none of which need to
+# live in the user's personal sops age keyring: build an ephemeral identity
+# file from the ones already committed in secrets/identities/*.pub.
+set identity_file $tmpdir/identities.txt
+grep -h '^AGE-PLUGIN-FIDO2-HMAC' secrets/identities/yubikey-v5-*.pub >$identity_file
+
+# age tries each of the 4 recipient stanzas in turn until yours validates,
+# and the hmac-secret extension requires a touch per attempt regardless of
+# match, so this may ask for several touches.
 echo "Decrypting secrets/deploy-pq.yaml -- touch your security key (may ask more than once)." >&2
-sops decrypt --output-type json ./secrets/deploy-pq.yaml >$tmpdir/deploy-pq.json
+SOPS_AGE_KEY_FILE=$identity_file sops decrypt --output-type json ./secrets/deploy-pq.yaml >$tmpdir/deploy-pq.json
 or exit 1
 
 set ssh_key_file $tmpdir/ssh_host_mldsa44_ed25519_key
