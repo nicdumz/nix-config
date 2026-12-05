@@ -19,6 +19,5 @@ in
   config = lib.mkIf cfg.enable {
     # TODO: lacks configuration
     programs.irssi.enable = true;
-    programs.halloy.enable = config.${namespace}.device.isGraphical;
   };
 }

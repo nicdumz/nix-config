@@ -10,35 +10,16 @@ let
   system = pkgs.stdenv.hostPlatform.system;
   isGraphical = config.${namespace}.device.isGraphical;
   herdrPlugins = inputs.herdr-plugins.legacyPackages.${system}.herdrPlugins;
-  # herdr-reviewr-bin fails a strict (CI) sandbox rebuild: onig_sys /
-  # libgit2-sys need pkg-config + oniguruma/libgit2 that upstream's
-  # recipe doesn't list as inputs (nixpkgs' rust setup hook forces
-  # system-library linking for both unconditionally). Also skips one
-  # cargo test that's flaky under a loaded build farm, same as a
-  # sibling test upstream already skips for the same reason. Built from
-  # nixpkgs-unstable, the same set herdr-plugins follows: upstream tends to
-  # need a rustc newer than the stable release ships. Drop this override
-  # once upstream's herdr-reviewr.nix lists those inputs itself.
-  unstablePkgs = inputs.nixpkgs-unstable.legacyPackages.${system};
-  herdrReviewr = herdrPlugins.herdr-reviewr.override {
-    rustPlatform = unstablePkgs.rustPlatform // {
+  # nixpkgs' cargo setup hook forces linking onig_sys / libgit2-sys against
+  # system libraries, which upstream's recipe doesn't provide (no pkg-config,
+  # oniguruma, libgit2), so a from-source build fails. Opt out and let the
+  # crates build their vendored copies, as upstream's cargo build does.
+  herdrReviewr = herdrPlugins.herdr-reviewr.override (prev: {
+    rustPlatform = prev.rustPlatform // {
       buildRustPackage =
-        args:
-        unstablePkgs.rustPlatform.buildRustPackage (
-          args
-          // {
-            nativeBuildInputs = (args.nativeBuildInputs or [ ]) ++ [ unstablePkgs.pkg-config ];
-            buildInputs = (args.buildInputs or [ ]) ++ [
-              unstablePkgs.oniguruma
-              unstablePkgs.libgit2
-            ];
-            checkFlags = (args.checkFlags or [ ]) ++ [
-              "--skip=a_link_to_a_folder_is_asked_as_a_file_and_never_fails_the_batch"
-            ];
-          }
-        );
+        args: prev.rustPlatform.buildRustPackage (args // { dontCargoUseSystemLibs = true; });
     };
-  };
+  });
 in
 {
   imports = [
