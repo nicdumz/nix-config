@@ -6,14 +6,13 @@
     enableDefaultConfig = false;
     settings = {
       "*" = {
-        # Only touch FIDO keys once every hour.
+        # Reuse multiplexed connections for an hour (avoids repeated handshakes).
         ControlMaster = "auto";
         ControlPersist = "60m";
         ControlPath = "~/.ssh/master-%r@%n:%p";
-        # Key is out of .ssh to avoid auto-loading it into Gnome keyring/agent,
-        # otherwise keypress prompts don't show reliably when they're required.
-        # TODO: maybe version this private key.
-        IdentityFile = "/home/ndumazet/.ssh/noauto/id_ed25519_sk";
+        # New PQ default identity (ssh-mldsa44-ed25519); github.com overrides to
+        # the classical ecdsa384 key below since it doesn't support PQ keys yet.
+        IdentityFile = "/home/ndumazet/.ssh/id_mldsa44-ed25519";
 
         # defaults from 25.05
         ForwardAgent = false;
@@ -23,6 +22,9 @@
         ServerAliveCountMax = 3;
         HashKnownHosts = false;
         UserKnownHostsFile = "~/.ssh/known_hosts";
+      };
+      "github.com" = lib.hm.dag.entryAfter [ "*" ] {
+        IdentityFile = "/home/ndumazet/.ssh/id_ecdsa384";
       };
       qemu = lib.hm.dag.entryAfter [ "*" ] {
         HostName = "localhost";
