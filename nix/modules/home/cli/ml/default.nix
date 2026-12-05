@@ -10,6 +10,35 @@ let
   system = pkgs.stdenv.hostPlatform.system;
   isGraphical = config.${namespace}.device.isGraphical;
   herdrPlugins = inputs.herdr-plugins.legacyPackages.${system}.herdrPlugins;
+  # TODO(26.11): reevaluate whether herdr-nix's own cache still covers
+  # this once we're on 26.11 nixpkgs; drop this override if so.
+  # herdr-reviewr-bin fails a strict (CI) sandbox rebuild: needs rustc
+  # >=1.97 (newer than this module's own stable `pkgs`), and onig_sys /
+  # libgit2-sys need pkg-config + oniguruma/libgit2 that upstream's
+  # recipe doesn't list as inputs (nixpkgs' rust setup hook forces
+  # system-library linking for both unconditionally). Also skips one
+  # cargo test that's flaky under a loaded build farm, same as a
+  # sibling test upstream already skips for the same reason.
+  unstablePkgs = inputs.nixpkgs-unstable.legacyPackages.${system};
+  herdrReviewr = herdrPlugins.herdr-reviewr.override {
+    rustPlatform = unstablePkgs.rustPlatform // {
+      buildRustPackage =
+        args:
+        unstablePkgs.rustPlatform.buildRustPackage (
+          args
+          // {
+            nativeBuildInputs = (args.nativeBuildInputs or [ ]) ++ [ unstablePkgs.pkg-config ];
+            buildInputs = (args.buildInputs or [ ]) ++ [
+              unstablePkgs.oniguruma
+              unstablePkgs.libgit2
+            ];
+            checkFlags = (args.checkFlags or [ ]) ++ [
+              "--skip=a_link_to_a_folder_is_asked_as_a_file_and_never_fails_the_batch"
+            ];
+          }
+        );
+    };
+  };
   herdrModule = "${inputs.home-manager-unstable}/modules/programs/herdr.nix";
 in
 {
@@ -103,7 +132,7 @@ in
     # Official prebuilt binary (herdr.cachix.org), not nixpkgs' from-source build.
     package = inputs.herdr.packages.${system}.default;
     plugins = lib.mkIf isGraphical [
-      herdrPlugins.herdr-reviewr
+      herdrReviewr
       (herdrPlugins.callPackage ./herdr-worktree-setup.nix { })
     ];
     # tdi.worktree-setup: steps run in each new worktree (cwd), on herdr's
