@@ -17,6 +17,10 @@
     device = "/dev/disk/by-id/WD_BLACK_SN770_2TB_230502467307";
   };
 
+  # Staged by secrets/push_pq_keys.fish; native PQ identity, additive to the
+  # classical ssh-to-age fallback (sops-nix tries both, not either/or).
+  sops.age.keyFile = "/var/lib/sops-nix/key.txt";
+
   ${namespace} = {
     device.type = "desktop";
     persistence.enable = true;
