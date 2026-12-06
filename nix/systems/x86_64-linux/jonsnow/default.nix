@@ -53,10 +53,6 @@ in
     device = "/dev/disk/by-id/nvme-KINGSTON_SKC2500M8500G_50026B76853C3655";
   };
 
-  # Staged by secrets/push_pq_keys.fish; native PQ identity, additive to the
-  # classical ssh-to-age fallback (sops-nix tries both, not either/or).
-  sops.age.keyFile = "/var/lib/sops-nix/key.txt";
-
   hardware.graphics.extraPackages = with pkgs; [
     intel-media-driver
     # Adding the following to trying to make QSV work, but:

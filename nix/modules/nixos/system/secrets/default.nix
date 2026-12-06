@@ -1,7 +1,6 @@
 {
   config,
   inputs,
-  lib,
   namespace,
   pkgs,
   ...
@@ -10,11 +9,19 @@
 
   imports = [ inputs.sops-nix.nixosModules.sops ];
 
-  # sops.age.keyFile will live here (provisioned by secrets/provision_host.fish).
+  # Holds sops.age.keyFile (staged by secrets/push_pq_keys.fish or provision_host.fish).
   ${namespace}.persistence.directories = [ "/var/lib/sops-nix" ];
 
   sops = {
     defaultSopsFile = inputs.self.outPath + "/secrets/global.yaml";
+
+    # Native PQ age identity only. sops-nix defaults to converting the classical
+    # ed25519/rsa ssh host keys, none of which are recipients anymore.
+    age = {
+      keyFile = "/var/lib/sops-nix/key.txt";
+      sshKeyPaths = [ ];
+    };
+    gnupg.sshKeyPaths = [ ];
 
     secrets = {
       # TODO: this could be in home-manager somewhere, but requires setting sops + HM
@@ -64,9 +71,7 @@
   # TODO: in-progress-upstream (https://github.com/Mic92/sops-nix/pull/928)
   systemd.services =
     let
-      files =
-        config.sops.age.sshKeyPaths
-        ++ (lib.lists.optional (config.sops.age.keyFile != null) config.sops.age.keyFile);
+      files = [ config.sops.age.keyFile ];
     in
     {
       sops-install-secrets.unitConfig.RequiresMountsFor = files;
