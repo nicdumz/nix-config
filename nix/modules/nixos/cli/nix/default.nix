@@ -41,6 +41,15 @@ let
   }) substituters trustedPublicKeys;
 
   nixCiConfig = import (inputs.self.outPath + "/nix-ci.nix");
+
+  # NixCI's cache holds everything CI built for this repo, including flake
+  # inputs that no public cache carries (e.g. oh-my-pi's omp). Kept out of the
+  # lists above: it needs the netrc credentials from sops, so flake.nix's
+  # nixConfig can't use it, and NixCI builds use it on their own regardless of
+  # nix-ci.nix. Its nix-cache-info advertises priority 0; ask the public caches
+  # (cache.nixos.org is 40, cachix 41) first.
+  nixCiSubstituter = "https://cache.nix-ci.com?priority=45";
+  nixCiPublicKey = "nix-ci:g3xV5BDTLtIBZr/A00IU1x0EtKKlb7YLgBN2SgYgM6A=";
 in
 {
   assertions = [
@@ -146,10 +155,12 @@ in
         "flakes"
       ];
 
-      # Substitutions. Kept as `let` bindings above and checked against
-      # flake.nix's nixConfig by the assertions above.
-      inherit substituters;
-      trusted-public-keys = trustedPublicKeys;
+      # Substitutions. The public ones are kept as `let` bindings above and
+      # checked against flake.nix's nixConfig by the assertions above.
+      substituters = substituters ++ [ nixCiSubstituter ];
+      trusted-public-keys = trustedPublicKeys ++ [ nixCiPublicKey ];
+      # Credentials for cache.nix-ci.com (also covers nix-ci.com/api).
+      netrc-file = config.sops.templates.ndumazet_netrc.path;
 
       # Fallback quickly if substituters are not available.
       connect-timeout = 25;
