@@ -36,11 +36,11 @@ in
       };
     };
 
-    # Off-site copy of the export into the GCS bucket gs://jonsnow-backups (project jonsnow-backups,
+    # Off-site copy of the export into the GCS bucket gs://jonsnow-restic (project jonsnow-backups,
     # Standard storage class). No pruning: every snapshot is kept; the repo grows only by deduped changes.
     services.restic.backups.paperless = {
       paths = [ config.services.paperless.exporter.directory ];
-      repository = "gs:jonsnow-backups:/paperless";
+      repository = "gs:jonsnow-restic:/paperless";
       passwordFile = config.sops.secrets.restic-password.path;
       initialize = true;
       # Triggered by paperless-exporter on success instead of a timer.
