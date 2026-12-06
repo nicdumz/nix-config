@@ -17,7 +17,14 @@
   };
 
   # Support systemd users.
-  services.userborn.enable = true;
+  services.userborn = {
+    enable = true;
+    # 26.11's one-shot import of update-users-groups.pl state runs whenever
+    # /var/lib/nixos/uid-map exists and /var/lib/userborn doesn't. Both hold on
+    # every boot with a tmpfs root and a persisted (stale) /var/lib/nixos, so it
+    # re-seeded pre-pinning uids/gids over our pinned ones.
+    importLegacyState = false;
+  };
 
   users = {
     mutableUsers = false;
